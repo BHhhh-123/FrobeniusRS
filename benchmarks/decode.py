@@ -8,11 +8,14 @@ from time import perf_counter
 
 from frobeniusrs import BinaryField, GRSCode, decode
 
+from binary_baseline import decode_binary
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--samples", type=int, default=5)
+    parser.add_argument("--compare-binary", action="store_true")
     args = parser.parse_args()
     if args.max_length < 32 or args.samples < 1:
         parser.error("use a maximum length of at least 32 and at least one sample")
@@ -37,15 +40,32 @@ def main():
         results[n] = {}
         for kind, masks in workloads.items():
             received = [value & ~mask for value, mask in zip(word, masks)]
-            samples = []
+            frobenius_times = []
+            binary_times = []
             for trial in range(args.samples + 1):
                 start = perf_counter()
                 result = decode(code, received, masks)
                 elapsed = perf_counter() - start
-                assert result.recovered_word == word and result.dimension == 0
+                assert (result.recovered_word, result.dimension) == (word, 0)
                 if trial:
-                    samples.append(elapsed * 1000)
-            results[n][kind] = round(median(samples), 3)
+                    frobenius_times.append(elapsed * 1000)
+                if args.compare_binary:
+                    start = perf_counter()
+                    direct = decode_binary(code, received, masks)
+                    elapsed = perf_counter() - start
+                    assert direct == (word, 0)
+                    if trial:
+                        binary_times.append(elapsed * 1000)
+            frobenius_ms = median(frobenius_times)
+            if args.compare_binary:
+                binary_ms = median(binary_times)
+                results[n][kind] = {
+                    "frobenius_ms": round(frobenius_ms, 3),
+                    "binary_ms": round(binary_ms, 3),
+                    "frobenius_over_binary": round(frobenius_ms / binary_ms, 2),
+                }
+            else:
+                results[n][kind] = round(frobenius_ms, 3)
     print(json.dumps(results, indent=2))
 
 

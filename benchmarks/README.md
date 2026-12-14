@@ -21,3 +21,31 @@ All timed decodes returned the transmitted word with binary dimension zero.
 The previous implementation is v0.1.0. These timings measure changes to the
 dense reference solver. The first call on a new field or code can take longer
 because it builds multiplication rows and parity weights.
+
+## Direct binary baseline
+
+```sh
+python benchmarks/decode.py --max-length 128 --samples 5 --compare-binary
+```
+
+The [direct baseline](binary_baseline.py) builds the complete GRS parity
+system over GF(2). Rows are packed into Python integers. It returns one
+compatible codeword and the exact binary dimension. The FrobeniusRS column
+also includes selecting and certifying a depth, which is part of its public
+decode call. The direct method caches its code-dependent parity rows and
+FrobeniusRS caches its parity weights and field arithmetic tables. Each case
+uses the median of five timed calls after one warm-up. The deterministic
+codes, masks and offsets are identical. Every returned word and dimension
+was checked. Times below are from a separate run on the machine described
+above and are in milliseconds.
+
+| Mask at n = 128 | FrobeniusRS v0.1.1 | Packed GF(2) | FrobeniusRS time / GF(2) time |
+| --- | ---: | ---: | ---: |
+| One erased bit per symbol | 175.350 | 3.292 | 53.26× |
+| Independent per-bit erasures at 16% | 141.230 | 3.347 | 42.20× |
+| First quarter of symbols fully erased | 138.358 | 2.586 | 53.51× |
+| No erasures | 39.863 | 0.157 | 253.74× |
+
+The measured times include per-mask solving and final output. Cold start
+costs, memory, and the fast Popov solver described in the paper are outside
+this timing comparison.
