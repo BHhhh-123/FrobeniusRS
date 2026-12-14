@@ -73,6 +73,8 @@ simulation code and pin the Python dependencies used for the original runs.
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff) for the software citation. The accompanying
-manuscript is *Rank Loss and Depth Selection for Bit Erasures in Generalized
-Reed–Solomon Codes* by Mingjie Hu. The software is released under the MIT License.
+If you use this work, cite Mingjie Hu's preprint
+[*Rank Loss and Depth Selection for Bit Erasures in Generalized Reed–Solomon Codes*](https://doi.org/10.5281/zenodo.25206500)
+(Zenodo, 2026). See [CITATION.cff](CITATION.cff) for the citation metadata for
+both the software and the preprint. The software is released under the MIT
+License.

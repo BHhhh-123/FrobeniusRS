@@ -1,11 +1,20 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite this release."
+message: "If you use this software, please cite the accompanying preprint."
 type: software
 title: FrobeniusRS
 authors:
   - family-names: Hu
     given-names: Mingjie
 version: 0.1.0
-date-released: 2026-12-15
+date-released: "2026-12-15"
 repository-code: https://github.com/BHhhh-123/FrobeniusRS
 license: MIT
+preferred-citation:
+  type: article
+  title: "Rank Loss and Depth Selection for Bit Erasures in Generalized Reed–Solomon Codes"
+  authors:
+    - family-names: Hu
+      given-names: Mingjie
+  year: 2026
+  doi: 10.5281/zenodo.25206500
+  url: https://doi.org/10.5281/zenodo.25206500
