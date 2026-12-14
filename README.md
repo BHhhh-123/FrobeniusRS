@@ -2,12 +2,12 @@
 
 FrobeniusRS completes Reed–Solomon and generalized Reed–Solomon codewords
 when the positions of missing bits are known and the observed bits are
-assumed correct. It keeps the readable bits
-inside damaged symbols and returns one compatible codeword plus the exact
-binary solution-space dimension. The dimension tells you whether recovery is
-unique and how many compatible words exist.
+assumed correct. It keeps the readable bits inside damaged symbols and
+returns one compatible codeword plus the exact binary solution-space
+dimension. The dimension tells you whether recovery is unique and how many
+compatible words exist.
 
-[Interactive example](https://bhhhh-123.github.io/FrobeniusRS/) · [Preprint](https://doi.org/10.5281/zenodo.25206500) · [Benchmarks](benchmarks/) · [中文简介](#中文简介)
+[Interactive example](https://bhhhh-123.github.io/FrobeniusRS/) · [Preprint](https://doi.org/10.5281/zenodo.25206500) · [Performance](#when-can-the-method-be-faster) · [Benchmarks](benchmarks/) · [中文简介](#中文简介)
 
 ## When can it help?
 
@@ -23,11 +23,49 @@ entirely erased sees six erasures and cannot uniquely recover the block.
 The remaining 12 bits in the [example mask](examples/recover.py) are sufficient
 for a unique bit-level recovery.
 
+## When can the method be faster?
+
+The candidate use case is **long GRS blocks with independent bit erasures
+well below the code's redundancy**. The preprint analyzes codes over
+$\mathrm{GF}(2^{\lceil\log_2 n\rceil})$, with independent uniformly random
+nonzero GRS multipliers chosen when the code is designed. Here $n$ is the
+number of symbols. With lighter erasures, a shorter Frobenius stack can
+leave few free variables and keep the interpolation system narrow. This
+gives fast shifted Popov interpolation less work as the block length grows.
+Standard QR blocks have fixed code parameters, so the theorem does not
+predict their runtime.
+
+### Scaling compared with the quadratic bound
+
+For a fixed positive bit erasure probability $\epsilon$ below the limiting
+redundancy $\rho$, the fast algorithm's expected bit complexity is
+$\widetilde O(n^{1+(\omega-1)\epsilon/\rho_n})$, where
+$\rho_n=(n-k)/n\to\rho$ and $\omega$ is a feasible matrix multiplication
+exponent. Logarithmic factors in $n$ are suppressed. Its exponent is
+below two if $\epsilon/\rho<1/(\omega-1)$. Appendix A of the
+[preprint](https://doi.org/10.5281/zenodo.25206500) gives a
+$\widetilde O(n^2)$ black-box reference bound for the same recovery task.
+
+For redundancy near one-third and $\omega=2.4$, the leading powers give
+the following growth factors when the block length increases tenfold.
+
+| Bit erasure probability | Fast algorithm's exponent | Growth from that exponent | Growth from a quadratic exponent |
+| --- | ---: | ---: | ---: |
+| 5% | 1.21 | 16× | 100× |
+| 10% | 1.42 | 26× | 100× |
+| 20% | 1.84 | 69× | 100× |
+
+At 10% erasure, the quadratic power grows about **3.8 times as much** per
+tenfold increase in length. These figures compare growth rates of the
+leading powers. Actual runtimes depend on the implementation, constants,
+and logarithmic factors. An end-to-end crossover has yet to be measured.
+
 ## How fast is the current implementation?
 
-Both methods below receive the same GRS code, mask, and observations and return
-the complete codeword and exact binary dimension. These are warm median
-decode times from the 128-symbol GF(256) benchmark.
+The current Python release uses dense elimination. Both implementations
+below receive the same GRS code, mask, and observations and return the
+complete codeword and exact binary dimension. These are warm median decode
+times from the 128-symbol GF(256) benchmark.
 
 | Erasure pattern | FrobeniusRS v0.1.1 | Direct packed GF(2) elimination | Time ratio |
 | --- | ---: | ---: | --- |
@@ -49,12 +87,6 @@ identify two candidate depths with high probability. The depth check
 certifies a choice for an individual mask by minimizing
 `max(2**depth, field_nullity)`, a proxy for the size of the interpolation and
 binary elimination problems.
-
-The paper's algorithm with a fast shifted Popov solver has a subquadratic
-upper bound when the ratio of erasure rate to redundancy is below
-`1 / (ω − 1)`, under the paper's random design and growing field size model.
-Here `ω` is a feasible matrix multiplication exponent. The current open-source
-release is a dense reference implementation. The table measures that release.
 
 ## Install and run
 
@@ -101,7 +133,10 @@ FrobeniusRS 解决的是 **已用 RS 或 GRS 编码、且知道哪些比特丢�
 
 六个符号各丢一位时，按整符号擦除会超出三个符号的预算。保留其余比特后，同一个例子可以唯一恢复。
 对于同样保留比特的经典二进制消元，当前 Python 参考实现的两个 128 符号样例分别耗时约 53 倍和 42 倍。
-论文的贡献是有限域秩损失与校验层选择的理论，以及在指定随机模型下的复杂度上界。
+理论优势最可能出现在**码长大、随机逐位擦除率明显低于冗余率的 GRS 码**。
+例如冗余约三分之一、擦除率 10% 时，取矩阵乘法指数 2.4，快速算法的主幂次约为 1.42。
+码长增加十倍时，按这个幂次计算的增长因子约为 26，论文二次黑箱对照的增长因子为 100。
+这两个数字比较的是增长趋势，实际速度交叉点还没有测出。
 
 ## Reproduce and cite
 
