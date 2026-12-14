@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive guide to exact bit-erasure recovery and depth selection for Reed–Solomon codes.">
+  <meta name="theme-color" content="#102b2a">
+  <title>FrobeniusRS · Bit-erasure recovery</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="demo.js"></script>
+  <script defer src="page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="wordmark" href="./"><span class="mark" aria-hidden="true">F</span> FrobeniusRS</a>
+      <nav aria-label="Project links">
+        <button type="button" id="language" class="language" aria-label="切换为中文">中文</button>
+        <a href="https://doi.org/10.5281/zenodo.25206500" data-en="Preprint" data-zh="预印本">Preprint</a>
+        <a href="https://github.com/BHhhh-123/FrobeniusRS">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow" data-en="REED–SOLOMON RESEARCH DEMO" data-zh="REED–SOLOMON 研究演示">REED–SOLOMON RESEARCH DEMO</p>
+        <h1 data-en="Recover more from the bits you still have." data-zh="保留可读的比特，找回丢失的数据。">Recover more from the bits you still have.</h1>
+        <p class="hero-copy" data-en="A damaged symbol can still contain useful information. FrobeniusRS retains its known bits, finds a compatible codeword, and tells you whether the observations uniquely determine it." data-zh="受损的符号里通常还有可读的比特。FrobeniusRS 利用这些比特恢复与观测相容的码字，并判断信息是否足以唯一确定它。">A damaged symbol can still contain useful information. FrobeniusRS retains its known bits, finds a compatible codeword, and tells you whether the observations uniquely determine it.</p>
+        <a class="primary" href="#demo" data-en="Try the recovery demo ↓" data-zh="试一试恢复演示 ↓">Try the recovery demo ↓</a>
+      </div>
+    </section>
+    <section id="demo" class="container demo">
+      <div class="section-intro">
+        <div>
+          <h2 data-en="Erase a bit. See what survives." data-zh="点掉一个比特，看看还能恢复什么。">Erase a bit. See what survives.</h2>
+          <p data-en="Click any bit to toggle its erasure. Start with six damaged symbols, each missing one bit." data-zh="点击比特可擦除或还原。初始示例的六个符号各丢了一位。">Click any bit to toggle its erasure. Start with six damaged symbols, each missing one bit.</p>
+        </div>
+        <span class="parameters">GF(8) · RS(6,3)</span>
+      </div>
+      <div class="workbench">
+        <section class="input-panel" aria-label="Erasure controls">
+          <div class="panel-title">
+            <h3 data-en="Received word" data-zh="收到的码字">Received word</h3>
+            <span id="counts" class="counts"></span>
+          </div>
+          <div id="grid" class="bitgrid" aria-label="Codeword bits"></div>
+          <div class="presets">
+            <button type="button" id="preset" data-en="One missing per symbol" data-zh="每个符号缺一位">One missing per symbol</button>
+            <button type="button" id="erase" data-en="Erase all" data-zh="全部擦除">Erase all</button>
+            <button type="button" id="clear" data-en="Clear erasures" data-zh="清除擦除">Clear erasures</button>
+          </div>
+        </section>
+        <section class="result-panel" aria-label="Recovery results" aria-live="polite">
+          <div class="outcome conventional">
+            <h3 data-en="Whole-symbol erasure" data-zh="按整符号擦除">Whole-symbol erasure</h3>
+            <strong id="symbol-outcome"></strong>
+            <p id="symbol-explanation"></p>
+          </div>
+          <div class="outcome exact">
+            <h3 data-en="Bit-level recovery" data-zh="逐位精确恢复">Bit-level recovery</h3>
+            <strong id="bit-outcome"></strong>
+            <p id="bit-explanation"></p>
+            <div id="recovered" class="recovered"></div>
+          </div>
+        </section>
+      </div>
+      <section class="depth-panel" aria-labelledby="depth-title">
+        <div>
+          <h3 id="depth-title" data-en="Why this depth?" data-zh="为什么选这一层？">Why this depth?</h3>
+          <p data-en="More Frobenius layers can reduce the number of remaining free variables. Each layer doubles the interpolation width bound. We choose a depth that minimizes the larger of the two quantities." data-zh="叠加更多 Frobenius 校验层可能减少剩余自由变量，但每层也会让插值宽度上界翻倍。我们选择使两者最大值最小的层数。">More Frobenius layers can reduce the number of remaining free variables. Each layer doubles the interpolation width bound. We choose a depth that minimizes the larger of the two quantities.</p>
+          <p id="selected" class="selected"></p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th data-en="Depth" data-zh="层数">Depth</th>
+              <th data-en="Width bound" data-zh="宽度上界">Width bound</th>
+              <th data-en="Field nullity" data-zh="域上零度">Field nullity</th>
+              <th data-en="Size score" data-zh="规模指标">Size score</th>
+            </tr></thead>
+            <tbody id="depths"></tbody>
+          </table>
+        </div>
+      </section>
+      <p class="demo-note" data-en="The browser solves the exact binary equations for the recovered word and uses finite-field ranks for the depth comparison." data-zh="浏览器用精确二进制方程恢复码字，用有限域矩阵的秩比较各层规模。">The browser solves the exact binary equations for the recovered word and uses finite-field ranks for the depth comparison.</p>
+    </section>
+    <section class="research">
+      <div class="container research-inner">
+        <h2 data-en="What the research adds" data-zh="这项研究多做了什么？">What the research adds</h2>
+        <div class="findings">
+          <article>
+            <h3 data-en="Know when the information is enough" data-zh="判断现有信息是否足够">Know when the information is enough</h3>
+            <p data-en="Any bit-level exact solver can preserve the known bits. Our implementation also reports the dimension, which gives the number of compatible words and identifies unique recovery." data-zh="逐位恢复本身已有先例。这里的实现也给出二进制解空间维数，从而判断是否唯一，并在有多个解时给出候选数量。">Any bit-level exact solver can preserve the known bits. Our implementation also reports the dimension, which gives the number of compatible words and identifies unique recovery.</p>
+          </article>
+          <article>
+            <h3 data-en="Predict how much algebra is needed" data-zh="预测需要多少层校验">Predict how much algebra is needed</h3>
+            <p data-en="The paper bounds rank loss over the actual finite field. Under random GRS multipliers and independent bit erasures, it locates the size-minimizing depth within two count-based candidates with high probability. The rank check works on individual masks." data-zh="论文给出了实际有限域上的秩损失界。在随机 GRS 乘子与独立逐位擦除模型下，仅凭擦除计数便能以高概率把最优层数缩到两个候选。有限规模下，还可对单个掩码通过验秩确认。">The paper bounds rank loss over the actual finite field. Under random GRS multipliers and independent bit erasures, it locates the size-minimizing depth within two count-based candidates with high probability. The rank check works on individual masks.</p>
+          </article>
+          <article>
+            <h3 data-en="Where the speed bound applies" data-zh="在哪些条件下有理论提速？">Where the speed bound applies</h3>
+            <p data-en="With a fast shifted Popov solver, the paper gives a subquadratic bound in part of the random-design regime. The open-source Python package uses dense elimination. See the repository for timings of the dense implementation." data-zh="论文在部分随机设计参数下借助快速移位 Popov 求解获得亚二次上界。开源 Python 包使用稠密消元，实际基准另见仓库。">With a fast shifted Popov solver, the paper gives a subquadratic bound in part of the random-design regime. The open-source Python package uses dense elimination. See the repository for timings of the dense implementation.</p>
+          </article>
+        </div>
+        <div class="research-links">
+          <a href="https://doi.org/10.5281/zenodo.25206500" data-en="Read the preprint ↗" data-zh="阅读预印本 ↗">Read the preprint ↗</a>
+          <a href="https://github.com/BHhhh-123/FrobeniusRS#install" data-en="Use the Python package ↗" data-zh="使用 Python 包 ↗">Use the Python package ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="container footer"><span>FrobeniusRS</span><span>MIT License</span></footer>
+</body>
+</html>

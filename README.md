@@ -1,5 +1,7 @@
 # FrobeniusRS
 
+[Interactive demo in English and Chinese](https://bhhhh-123.github.io/FrobeniusRS/)
+
 FrobeniusRS recovers generalized Reed--Solomon (GRS) codewords from known bit
 erasures. It uses the bits that remain inside damaged symbols and returns one
 compatible codeword together with the exact binary dimension of the solution
@@ -18,7 +20,7 @@ bits marked as known are outside this interface.
 Python 3.10 or newer. The library has no runtime dependencies.
 
 ```sh
-python -m pip install "git+https://github.com/BHhhh-123/FrobeniusRS.git@v0.1.0"
+python -m pip install "git+https://github.com/BHhhh-123/FrobeniusRS.git@v0.1.1"
 ```
 
 From a checkout, run `python -m pip install .`.
@@ -70,6 +72,20 @@ include the depth-selection counterexample from the paper.
 The [experiment scripts](experiments/) reproduce the rank calculations, held-out
 runs, completion checks and figures from the manuscript. They use separate
 simulation code and pin the Python dependencies used for the original runs.
+
+## Why depth selection matters
+
+Treating the six damaged symbols above as whole erasures discards twelve
+known bits. Exact bit-level decoding retains those observations and can
+recover a unique word for this mask. Bit-level erasure decoding itself has
+prior work. The preprint studies the rank loss of a truncated Frobenius
+system and proves when erasure counts can predict a depth that balances
+interpolation width and the size of the remaining binary solve.
+
+The reference solver reuses elimination results from the selected depth.
+It uses cached multiplication rows for fields with at most 256 elements and
+reuses full-code parity weights after puncturing. See the
+[benchmark](benchmarks/) for the measured effect on this implementation.
 
 ## Citation
 
