@@ -46,8 +46,10 @@ def paired(args, decoder, n, seed, sample, *, inputs=None):
             row[method+"_fallback"] = result.fallback
             if method == "grid":
                 row["used_grid"] = result.grid_projection
+                row["aligned_projection"] = result.aligned_projection
         else:
             row["unknown"] = result.binary_variables
+            row[method+"_equations"] = result.constraints
         row[method] = dict(cold=runs[0], warm=runs[1:])
     return row
 

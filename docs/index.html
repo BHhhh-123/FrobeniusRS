@@ -16,7 +16,7 @@
       <a class="wordmark" href="./"><span class="mark" aria-hidden="true">F</span> FrobeniusRS</a>
       <nav aria-label="Project links">
         <button type="button" id="language" class="language" aria-label="切换为中文">中文</button>
-        <a href="https://doi.org/10.5281/zenodo.25206500" data-en="Preprint" data-zh="预印本">Preprint</a>
+        <a href="https://github.com/BHhhh-123/FrobeniusRS/releases/download/v0.2.0/Rank_Loss_Hu_v2.pdf" data-en="Paper PDF" data-zh="修订稿">Paper PDF</a>
         <a href="https://github.com/BHhhh-123/FrobeniusRS">GitHub ↗</a>
       </nav>
     </div>
@@ -28,6 +28,7 @@
         <h1 data-en="Recover more from the bits you still have." data-zh="保留可读的比特，找回丢失的数据。">Recover more from the bits you still have.</h1>
         <p class="hero-copy" data-en="A damaged symbol can still contain useful information. FrobeniusRS retains its known bits, finds a compatible codeword, and tells you whether the observations uniquely determine it." data-zh="受损的符号里通常还有可读的比特。FrobeniusRS 利用这些比特恢复与观测相容的码字，并判断信息是否足以唯一确定它。">A damaged symbol can still contain useful information. FrobeniusRS retains its known bits, finds a compatible codeword, and tells you whether the observations uniquely determine it.</p>
         <a class="primary" href="#demo" data-en="Try the recovery demo ↓" data-zh="试一试恢复演示 ↓">Try the recovery demo ↓</a>
+        <a class="compare-link" href="#timing" data-en="Compare decoding times" data-zh="比较恢复耗时">Compare decoding times</a>
       </div>
     </section>
     <section id="demo" class="container demo">
@@ -85,6 +86,42 @@
       </section>
       <p class="demo-note" data-en="The browser solves the exact binary equations for the recovered word and uses finite-field ranks for the depth comparison." data-zh="浏览器用精确二进制方程恢复码字，用有限域矩阵的秩比较各层规模。">The browser solves the exact binary equations for the recovered word and uses finite-field ranks for the depth comparison.</p>
     </section>
+    <section id="timing" class="container timing" aria-labelledby="timing-title">
+      <p class="eyebrow">V0.2.0 &nbsp; / &nbsp; (16,384, 8,192) &nbsp; · &nbsp; GF(2¹⁴)</p>
+      <h2 id="timing-title" data-en="Where does the grid save time?" data-zh="什么情况下网格法更快？">Where does the grid save time?</h2>
+      <p class="bench-intro" data-en="Keep the length and rate fixed. Change how the missing bits are distributed to compare the two decoders." data-zh="固定码长和码率，切换缺失位的分布，比较两种方法恢复完整码字所需的时间。">Keep the length and rate fixed. Change how the missing bits are distributed to compare the two decoders.</p>
+      <label class="study"><span data-en="Experiment" data-zh="实验">Experiment</span>
+        <select id="study">
+          <option value="0" data-en="GRS · different masks" data-zh="GRS · 不同擦除方式">GRS · different masks</option>
+          <option value="1" data-en="GRS · same number of missing bits" data-zh="GRS · 缺失总位数相同">GRS · same number of missing bits</option>
+          <option value="2" data-en="Ordinary RS · fixed code" data-zh="普通 RS · 编码固定">Ordinary RS · fixed code</option>
+        </select>
+      </label>
+      <div class="cases" role="group" aria-label="Erasure pattern / 擦除方式">
+        <button type="button" aria-pressed="true" data-en="One per symbol" data-zh="每个符号缺一位">One per symbol</button>
+        <button type="button" aria-pressed="false" data-en="One in 87.5%" data-zh="87.5% 的符号缺一位">One in 87.5%</button>
+        <button type="button" aria-pressed="false" data-en="One in 75%" data-zh="75% 的符号缺一位">One in 75%</button>
+        <button type="button" aria-pressed="false" data-en="Independent 7.5% per bit" data-zh="每一位独立缺失 7.5%">Independent 7.5% per bit</button>
+        <button type="button" hidden data-en="0 intact" data-zh="0 个完整符号">0 intact</button>
+        <button type="button" hidden data-en="2,048 intact" data-zh="2,048 个完整符号">2,048 intact</button>
+        <button type="button" hidden data-en="4,096 intact" data-zh="4,096 个完整符号">4,096 intact</button>
+        <button type="button" hidden data-en="Random bit" data-zh="随机缺一位">Random bit</button>
+        <button type="button" hidden data-en="Same bit, reordered" data-zh="固定缺同一位，重排后">Same bit, reordered</button>
+        <button type="button" hidden data-en="Same bit, label order" data-zh="固定缺同一位，原顺序">Same bit, label order</button>
+      </div>
+      <div class="measurement" aria-live="polite">
+        <div class="bar-area">
+          <div class="bar-title"><span data-en="Grid projection" data-zh="网格投影">Grid projection</span><strong id="grid-time">36.91 ms</strong></div>
+          <div class="rail"><div id="grid-bar"></div></div>
+          <div class="bar-title"><span data-en="Binary · M4RI" data-zh="二进制消元 · M4RI">Binary · M4RI</span><strong id="bin-time">107.96 ms</strong></div>
+          <div class="rail"><div id="bin-bar"></div></div>
+          <small id="bar-scale"></small>
+        </div>
+        <div class="interpretation"><strong id="ratio"></strong><p id="comparison"></p></div>
+      </div>
+      <p class="demo-note" data-en="Recorded warm medians, not a live browser benchmark. Five calls per method per input, Ryzen 7 5800H. Ratios are medians of paired M4RI/grid times. Each decoder returns a full word and the exact binary dimension." data-zh="展示已记录的热启动中位数。每个输入每种方法重复 5 次，处理器为 Ryzen 7 5800H。倍率取各输入的 M4RI 耗时除以网格耗时后再取中位数。两种方法均返回完整码字和精确解空间维数。">Recorded warm medians, not a live browser benchmark. Five calls per method per input, Ryzen 7 5800H. Ratios are medians of paired M4RI/grid times. Each decoder returns a full word and the exact binary dimension.</p>
+      <a class="details-link" href="https://github.com/BHhhh-123/FrobeniusRS/blob/v0.2.0/benchmarks/grid_projection.md" data-en="All lengths, raw measurements and build instructions ↗" data-zh="全部码长、原始数据和编译步骤 ↗">All lengths, raw measurements and build instructions ↗</a>
+    </section>
     <section class="research">
       <div class="container research-inner">
         <h2 data-en="What the research adds" data-zh="这项研究多做了什么？">What the research adds</h2>
@@ -98,13 +135,14 @@
             <p data-en="The paper bounds rank loss over the actual finite field. Under random GRS multipliers and independent bit erasures, it locates the size-minimizing depth within two count-based candidates with high probability. The rank check works on individual masks." data-zh="论文给出了实际有限域上的秩损失界。在随机 GRS 乘子与独立逐位擦除模型下，仅凭擦除计数便能以高概率把最优层数缩到两个候选。有限规模下，还可对单个掩码通过验秩确认。">The paper bounds rank loss over the actual finite field. Under random GRS multipliers and independent bit erasures, it locates the size-minimizing depth within two count-based candidates with high probability. The rank check works on individual masks.</p>
           </article>
           <article>
-            <h3 data-en="Where the speed bound applies" data-zh="在哪些条件下有理论提速？">Where the speed bound applies</h3>
-            <p data-en="With a fast shifted Popov solver, the paper gives a subquadratic bound in part of the random-design regime. The open-source Python package uses dense elimination. See the repository for timings of the dense implementation." data-zh="论文在部分随机设计参数下借助快速移位 Popov 求解获得亚二次上界。开源 Python 包使用稠密消元，实际基准另见仓库。">With a fast shifted Popov solver, the paper gives a subquadratic bound in part of the random-design regime. The open-source Python package uses dense elimination. See the repository for timings of the dense implementation.</p>
+            <h3 data-en="Handle repeated bit losses" data-zh="处理反复丢失同一位的情况">Handle repeated bit losses</h3>
+            <p data-en="With the same missing bit, the two possible values differ by a fixed u. Both have the same value of y² + uy. With enough such observations, interpolation recovers all but a constant. The paper extends this idea to several missing directions in a common binary subspace." data-zh="如果丢失的位总是相同，两个可能值相差固定的 u，代入 y² + uy 就得到同一个结果。位置足够多时，插值后只剩常数项需要求解。论文将这一思路推广到同一个二进制子空间里的多个缺失方向。">With the same missing bit, the two possible values differ by a fixed u. Both have the same value of y² + uy. With enough such observations, interpolation recovers all but a constant. The paper extends this idea to several missing directions in a common binary subspace.</p>
           </article>
         </div>
         <div class="research-links">
-          <a href="https://doi.org/10.5281/zenodo.25206500" data-en="Read the preprint ↗" data-zh="阅读预印本 ↗">Read the preprint ↗</a>
-          <a href="https://github.com/BHhhh-123/FrobeniusRS#install" data-en="Use the Python package ↗" data-zh="使用 Python 包 ↗">Use the Python package ↗</a>
+          <a href="https://github.com/BHhhh-123/FrobeniusRS/releases/tag/v0.2.0" data-en="Revised paper and code ↗" data-zh="修订稿与新版代码 ↗">Revised paper and code ↗</a>
+          <a href="https://doi.org/10.5281/zenodo.25206500" data-en="Original Zenodo preprint ↗" data-zh="Zenodo 初版 ↗">Original Zenodo preprint ↗</a>
+          <a href="https://github.com/BHhhh-123/FrobeniusRS#install-and-run" data-en="Use the Python package ↗" data-zh="使用 Python 包 ↗">Use the Python package ↗</a>
         </div>
       </div>
     </section>

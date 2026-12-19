@@ -1,0 +1,282 @@
+[
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 0,
+  "method": "grid",
+  "before": {
+   "peak_rss": 31629312,
+   "rss": 31625216,
+   "commit": 22228992,
+   "peak_commit": 22228992,
+   "private": 22228992
+  },
+  "after": {
+   "peak_rss": 33411072,
+   "rss": 32886784,
+   "commit": 23965696,
+   "peak_commit": 24080384,
+   "private": 23965696
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 0,
+  "method": "planes",
+  "before": {
+   "peak_rss": 31621120,
+   "rss": 31617024,
+   "commit": 22159360,
+   "peak_commit": 22159360,
+   "private": 22159360
+  },
+  "after": {
+   "peak_rss": 42491904,
+   "rss": 42004480,
+   "commit": 32997376,
+   "peak_commit": 33521664,
+   "private": 32997376
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 1,
+  "method": "grid",
+  "before": {
+   "peak_rss": 31674368,
+   "rss": 31670272,
+   "commit": 22241280,
+   "peak_commit": 22241280,
+   "private": 22241280
+  },
+  "after": {
+   "peak_rss": 33447936,
+   "rss": 32645120,
+   "commit": 23695360,
+   "peak_commit": 23965696,
+   "private": 23695360
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 1,
+  "method": "planes",
+  "before": {
+   "peak_rss": 31625216,
+   "rss": 31621120,
+   "commit": 22241280,
+   "peak_commit": 22241280,
+   "private": 22241280
+  },
+  "after": {
+   "peak_rss": 42491904,
+   "rss": 42004480,
+   "commit": 33058816,
+   "peak_commit": 33583104,
+   "private": 33058816
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 2,
+  "method": "grid",
+  "before": {
+   "peak_rss": 31666176,
+   "rss": 31662080,
+   "commit": 22241280,
+   "peak_commit": 22241280,
+   "private": 22241280
+  },
+  "after": {
+   "peak_rss": 33452032,
+   "rss": 32894976,
+   "commit": 23953408,
+   "peak_commit": 24068096,
+   "private": 23953408
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 2,
+  "method": "planes",
+  "before": {
+   "peak_rss": 31670272,
+   "rss": 31666176,
+   "commit": 22233088,
+   "peak_commit": 22233088,
+   "private": 22233088
+  },
+  "after": {
+   "peak_rss": 42549248,
+   "rss": 42065920,
+   "commit": 33071104,
+   "peak_commit": 33591296,
+   "private": 33071104
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 3,
+  "method": "grid",
+  "before": {
+   "peak_rss": 31621120,
+   "rss": 31617024,
+   "commit": 22200320,
+   "peak_commit": 22200320,
+   "private": 22200320
+  },
+  "after": {
+   "peak_rss": 33402880,
+   "rss": 32845824,
+   "commit": 23908352,
+   "peak_commit": 24055808,
+   "private": 23908352
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 3,
+  "method": "planes",
+  "before": {
+   "peak_rss": 31657984,
+   "rss": 31653888,
+   "commit": 22204416,
+   "peak_commit": 22204416,
+   "private": 22204416
+  },
+  "after": {
+   "peak_rss": 42541056,
+   "rss": 42057728,
+   "commit": 33046528,
+   "peak_commit": 33566720,
+   "private": 33046528
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 4,
+  "method": "grid",
+  "before": {
+   "peak_rss": 31617024,
+   "rss": 31612928,
+   "commit": 22151168,
+   "peak_commit": 22151168,
+   "private": 22151168
+  },
+  "after": {
+   "peak_rss": 33390592,
+   "rss": 32587776,
+   "commit": 23601152,
+   "peak_commit": 23875584,
+   "private": 23601152
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 4,
+  "method": "planes",
+  "before": {
+   "peak_rss": 31690752,
+   "rss": 31686656,
+   "commit": 22249472,
+   "peak_commit": 22249472,
+   "private": 22249472
+  },
+  "after": {
+   "peak_rss": 42573824,
+   "rss": 42090496,
+   "commit": 33083392,
+   "peak_commit": 33603584,
+   "private": 33083392
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 5,
+  "method": "grid",
+  "before": {
+   "peak_rss": 31633408,
+   "rss": 31629312,
+   "commit": 22192128,
+   "peak_commit": 22192128,
+   "private": 22192128
+  },
+  "after": {
+   "peak_rss": 33406976,
+   "rss": 32604160,
+   "commit": 23642112,
+   "peak_commit": 23916544,
+   "private": 23642112
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 5,
+  "method": "planes",
+  "before": {
+   "peak_rss": 31637504,
+   "rss": 31633408,
+   "commit": 22249472,
+   "peak_commit": 22249472,
+   "private": 22249472
+  },
+  "after": {
+   "peak_rss": 42508288,
+   "rss": 42020864,
+   "commit": 33071104,
+   "peak_commit": 33595392,
+   "private": 33071104
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 6,
+  "method": "grid",
+  "before": {
+   "peak_rss": 31625216,
+   "rss": 31621120,
+   "commit": 22175744,
+   "peak_commit": 22175744,
+   "private": 22175744
+  },
+  "after": {
+   "peak_rss": 33398784,
+   "rss": 32595968,
+   "commit": 23629824,
+   "peak_commit": 23900160,
+   "private": 23629824
+  }
+ },
+ {
+  "n": 16384,
+  "seed": 31415926,
+  "sample": 6,
+  "method": "planes",
+  "before": {
+   "peak_rss": 31662080,
+   "rss": 31657984,
+   "commit": 22245376,
+   "peak_commit": 22245376,
+   "private": 22245376
+  },
+  "after": {
+   "peak_rss": 42545152,
+   "rss": 42057728,
+   "commit": 33091584,
+   "peak_commit": 33615872,
+   "private": 33091584
+  }
+ }
+]

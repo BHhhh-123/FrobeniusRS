@@ -97,9 +97,9 @@ struct GridProjection {
             apply(out + offset + width*j, conditions[origin + half + j]);
         int right = visit(origin + half, h-1, scratch + offset, scratch + 2*offset);
         extend(scratch + offset, scratch, h-1, right);
-        if (h == f.s) {
+        if (h == f.s && remaining != 1) {
             // At the root only the affine row's first two components
-            // contribute to P0, so skip the other ten dot products.
+            // contribute to a unique P0. Keep all rows for the line case.
             for (int j = 0; j < 2*offset; j += width) {
                 const Symbol* r = scratch + j + 9;
                 for (int k = j; k < j+2; ++k)
@@ -117,6 +117,6 @@ struct GridProjection {
         Row workspace(2 * width * f.q);
         visit(0, f.s, result.data(), workspace.data());
         if (conflict) return inconsistent;
-        return remaining ? retry : 0;
+        return remaining > 1 ? retry : remaining;
     }
 };

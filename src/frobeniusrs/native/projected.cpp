@@ -195,6 +195,16 @@ struct Instance {
 
 // G(X) = product of X-x_i over the anchors. At anchors replace G by G'.
 // log of that product is an XOR convolution with log(0) replaced by zero.
+static std::vector<int64_t> locator_logs(const Field& f, const std::vector<int>& anchors,
+                                         const Symbol* nodes) {
+    std::vector<int64_t> logs(f.q);
+    for (int i : anchors) logs[nodes ? nodes[i] : i] = 1;
+    Field::walsh(logs);
+    for (int i = 0; i < f.q; ++i) logs[i] *= f.kernel[i];
+    Field::walsh(logs);
+    return logs;
+}
+
 struct Interpolant {
     const Instance& code;
     const std::vector<int>& anchors;
@@ -204,11 +214,7 @@ struct Interpolant {
         : code(input), anchors(chosen), weight(code.n), values(chosen.size()),
           points(chosen.size()) {
         const auto& f = code.field;
-        std::vector<int64_t> logs(f.q);
-        for (int i : anchors) logs[code.nodes[i]] = 1;
-        Field::walsh(logs);
-        for (int i = 0; i < f.q; ++i) logs[i] *= f.kernel[i];
-        Field::walsh(logs);
+        const auto logs = locator_logs(f, anchors, code.nodes);
         for (int i = 0; i < code.n; ++i) {
             int exponent = int((logs[code.nodes[i]] / f.q) % f.period);
             weight[i] = f.mul(code.multipliers[i], f.exp[exponent]);
@@ -263,7 +269,7 @@ static int crossing(const Instance& code) {
 // Coefficients of the linearized polynomial annihilating the erased
 // directions after division by multiplier*G. Extend the span by taking
 // L_new(Y) = L(Y)^2 + L(u)*L(Y) at each new independent direction u.
-using Linearized = std::array<Symbol, max_depth>;
+using Linearized = std::array<Symbol, max_degree + 1>;
 
 static Symbol evaluate_linearized(const Field& f, const Linearized& a, int b, Symbol x) {
     Symbol value = 0;
@@ -274,6 +280,12 @@ static Symbol evaluate_linearized(const Field& f, const Linearized& a, int b, Sy
     return value;
 }
 
+static void extend_annihilator(const Field& f, Linearized& poly, int degree, Symbol image) {
+    for (int j = degree + 1; j > 0; --j)
+        poly[j] = f.square(poly[j - 1]) ^ f.mul(image, poly[j]);
+    poly[0] = f.mul(image, poly[0]);
+}
+
 static Linearized annihilator(const Instance& code, int i, Symbol scale) {
     const auto& f = code.field;
     Linearized poly{1};
@@ -281,10 +293,7 @@ static Linearized annihilator(const Instance& code, int i, Symbol scale) {
     for (unsigned bits = code.mask[i]; bits; bits &= bits - 1) {
         Symbol direction = code.algebraic(i, Symbol(1u << first_bit(bits)));
         Symbol image = evaluate_linearized(f, poly, degree, f.mul(scale, direction));
-        for (int j = ++degree; j > 0; --j) {
-            poly[j] = f.square(poly[j - 1]) ^ f.mul(image, poly[j]);
-        }
-        poly[0] = f.mul(image, poly[0]);
+        extend_annihilator(f, poly, degree++, image);
     }
     return poly;
 }
@@ -351,6 +360,176 @@ struct Projection {
     }
 };
 
+// Interpolate values on an arbitrary subset of the field, then evaluate everywhere.
+static Row extend_values(const AdditiveGrid& grid, const std::vector<int>& points,
+                         const Row& values) {
+    const auto& f = grid.f;
+    const auto logs = locator_logs(f, points, nullptr);
+    auto weight = [&](int x) { return f.exp[(logs[x] / f.q) % f.period]; };
+    Row all(f.q);
+    for (int x : points) all[x] = f.mul(values[x], f.inv(weight(x)));
+    grid.cauchy(all);
+    for (int x = 0; x < f.q; ++x) all[x] = f.mul(all[x], weight(x));
+    for (int x : points) all[x] = values[x];
+    return all;
+}
+
+// Recover all but the constant of L from W=P(L), where P is the additive
+// polynomial with root space U.  The odd part of L is X W'/P'(0).
+// Remove it and relabel x -> x^2 to halve the remaining degree bound.
+static int lift_subspace(const Instance& code, const Interpolant& fit, const AdditiveGrid& grid,
+                         const Row& initial, bool residual, int bound, const Row& basis,
+                         const Linearized& poly, const std::vector<int>& selected, Timings& time) {
+    const auto& f = code.field;
+    const int b = int(basis.size());
+    auto scale = [&](int i) { return residual ? fit.weight[i] : code.multipliers[i]; };
+    auto base = [&](int i) { return residual ? initial[code.nodes[i]] : Symbol(0); };
+    auto observed = [&](int i) {
+        return f.mul(code.algebraic(i, code.word[i]) ^ base(i), f.inv(scale(i)));
+    };
+    std::vector<int> points;
+    Row values(f.q);
+    for (int i : selected) {
+        points.push_back(code.nodes[i]);
+        values[code.nodes[i]] = evaluate_linearized(f, poly, b, observed(i));
+    }
+    Row w = extend_values(grid, points, values);
+    Row sum(f.q), labels(f.q), next(f.q);
+    for (int x = 0; x < f.q; ++x) labels[x] = Symbol(x);
+    const Symbol inv_slope = f.inv(poly[0]);
+    for (int size = bound; size > 1; size = (size+1)/2) {
+        Row odd = w;
+        grid.cauchy(odd);
+        for (int x = 0; x < f.q; ++x) {
+            odd[x] = f.mul(odd[x], f.mul(Symbol(x), inv_slope));
+            next[f.square(Symbol(x))] = w[x] ^ evaluate_linearized(f, poly, b, odd[x]);
+        }
+        for (int x = 0; x < f.q; ++x) {
+            sum[x] ^= odd[labels[x]];
+            labels[x] = f.square(labels[x]);
+        }
+        w.swap(next);
+    }
+    // Inconsistent data need not give a low-degree result. The FFT
+    // basis is degree-graded, so test the tail before accepting a word.
+    Row coeff = sum;
+    grid.transform<1, true>(coeff.data(), 0, f.q);
+    if (std::any_of(coeff.begin()+bound, coeff.end(), [](Symbol v){ return v != 0; }))
+        return inconsistent;
+    // One observation restricts the constant to offset + U. Stream the
+    // known-bit equations on just b binary coefficients (rhs in bit b).
+    const int witness = selected.front();
+    const Symbol offset = sum[code.nodes[witness]] ^ observed(witness);
+    std::array<unsigned, max_degree> pivots{};
+    int rank = 0;
+    const unsigned rhs = 1u << b;
+    for (int i = 0; i < code.n; ++i) {
+        if (residual && !code.mask[i]) continue;
+        const Symbol value = base(i) ^ f.mul(scale(i), sum[code.nodes[i]] ^ offset);
+        code.word[i] = code.physical(i, value);
+        std::array<unsigned, max_degree> equations{};
+        const unsigned known = (f.q-1) ^ code.mask[i];
+        for (int j = 0; j < b; ++j) {
+            unsigned bits = code.physical(i, f.mul(scale(i), basis[j])) & known;
+            for (; bits; bits &= bits-1) equations[first_bit(bits)] |= 1u << j;
+        }
+        for (unsigned bits = known; bits; bits &= bits-1) {
+            int j = first_bit(bits);
+            unsigned row = equations[j] | (((code.word[i] ^ code.received[i]) >> j) & 1u) * rhs;
+            while (row & (rhs-1)) {
+                int p = first_bit(row);
+                if (!pivots[p]) {
+                    pivots[p] = row;
+                    ++rank;
+                    break;
+                }
+                row ^= pivots[p];
+            }
+            if (row == rhs) return inconsistent;
+        }
+    }
+    unsigned answer = rhs;
+    for (int j = b-1; j >= 0; --j)
+        if (__popcnt(answer & pivots[j]) & 1) answer |= 1u << j;
+    Symbol constant = combine(answer ^ rhs, basis.data());
+    time.finish(1);
+    for (int i = 0; i < code.n; ++i) {
+        if (residual && !code.mask[i]) continue;
+        code.word[i] ^= code.physical(i, f.mul(scale(i), constant));
+        if (!code.matches(i)) return inconsistent;
+    }
+    return b-rank;
+}
+
+// Test the span of all missing directions, once on f and once on h.
+// Exit early if even a partial span exceeds the interpolation budget.
+static int shared_projection(const Instance& code, const Interpolant& fit,
+                             const std::vector<int>& rest, const AdditiveGrid& grid,
+                             const Row& initial, int d, int* stats, Timings& time) {
+    const auto& f = code.field;
+    for (bool residual : {false, true}) {
+        if (residual && fit.anchors.empty()) break;
+        const int bound = residual ? d : code.k;
+        const int available = residual ? int(rest.size()) : code.n;
+        Row basis;
+        Linearized poly{1};
+        int required = bound;
+        for (int i : rest) {
+            Symbol inverse = f.inv(residual ? fit.weight[i] : code.multipliers[i]);
+            for (unsigned bits = code.mask[i]; bits; bits &= bits-1) {
+                Symbol u = f.mul(inverse, code.algebraic(i, Symbol(1u << first_bit(bits))));
+                Symbol image = evaluate_linearized(f, poly, int(basis.size()), u);
+                if (!image) continue;
+                required = 2*required-1;
+                if (required > available) break;
+                extend_annihilator(f, poly, int(basis.size()), image);
+                basis.push_back(u);
+            }
+            if (required > available) break;
+        }
+        if (required > available || basis.empty()) continue;
+        std::vector<int> selected;
+        if (!residual) selected = fit.anchors;
+        const int extra = required - int(selected.size());
+        selected.insert(selected.end(), rest.begin(), rest.begin()+extra);
+        stats[3] = stats[3] == -1 ? -3 : -4;
+        return lift_subspace(code, fit, grid, initial, residual, bound, basis, poly, selected, time);
+    }
+    return retry;
+}
+
+// Even when the global span is large, a frequent direction can suffice.
+static int aligned_projection(const Instance& code, const Interpolant& fit,
+                              const std::vector<int>& rest, const AdditiveGrid& grid,
+                              const Row& initial, int d, int* stats, Timings& time) {
+    const auto& f = code.field;
+    for (bool residual : {false, true}) {
+        if (residual && fit.anchors.empty()) break;
+        const int bound = residual ? d : code.k;
+        const int needed = 2*bound - 1;
+        if (needed > stats[2] + (residual ? 0 : int(fit.anchors.size()))) continue;
+        auto scale = [&](int i) { return residual ? fit.weight[i] : code.multipliers[i]; };
+        Row directions(code.n), frequency(f.q);
+        Symbol u = 0;
+        for (int i : rest) {
+            if (code.count(i) != 1) continue;
+            Symbol v = f.mul(code.algebraic(i, code.mask[i]), f.inv(scale(i)));
+            directions[i] = v;
+            if (++frequency[v] > frequency[u]) u = v;
+        }
+        if (!u || frequency[u] + (residual ? 0 : int(fit.anchors.size())) < needed) continue;
+        stats[3] = -2;
+        std::vector<int> selected;
+        if (!residual) selected = fit.anchors;
+        for (int i : rest) {
+            if (directions[i] == u) selected.push_back(i);
+            if (int(selected.size()) == needed) break;
+        }
+        return lift_subspace(code, fit, grid, initial, residual, bound, {u}, {u,1}, selected, time);
+    }
+    return shared_projection(code, fit, rest, grid, initial, d, stats, time);
+}
+
 static int grid_projected(const Instance& code, const Interpolant& fit,
                           const std::vector<int>& rest, int d, int* stats, Timings& time) {
     const auto& f = code.field;
@@ -370,6 +549,47 @@ static int grid_projected(const Instance& code, const Interpolant& fit,
     Row transfer;
     int status = system.solve(transfer);
     time.finish(1);
+    if (status == retry)
+        return aligned_projection(code, fit, rest, grid, initial, d, stats, time);
+    if (status == 1) {
+        // A single capacity-one row spans the homogeneous field solutions.
+        // The first component polynomial cannot vanish on every singleton:
+        // otherwise both it and the square layer would have >= d roots.
+        int p = 0;
+        while (p < 3 && !system.capacity[p]) ++p;
+        if (p == 3) return failure;
+        auto layer = [&](int i, int row) {
+            const Symbol x = code.nodes[i];
+            const auto* r = transfer.data() + GridProjection::width * f.square(x) + 3*row;
+            return f.mul(fit.weight[i], r[0] ^ f.mul(x, r[1]));
+        };
+        for (int i : rest) {
+            if (code.count(i) != 1) continue;
+            const Symbol direction = layer(i, p);
+            if (!direction) continue;
+            const Symbol offset = initial[code.nodes[i]] ^ layer(i, 3);
+            int valid = 0;
+            for (int bit = 0; bit < 2; ++bit) {
+                const Symbol allowed = (code.received[i] & ~code.mask[i]) ^ (bit ? code.mask[i] : 0);
+                const Symbol lambda = f.mul(offset ^ code.algebraic(i, allowed), f.inv(direction));
+                bool ok = true;
+                for (int j : rest) {
+                    const Symbol value = initial[code.nodes[j]] ^ layer(j, 3)
+                                       ^ f.mul(lambda, layer(j, p));
+                    const Symbol physical = code.physical(j, value);
+                    if ((physical ^ code.received[j]) & ~code.mask[j]) {
+                        ok = false;
+                        break;
+                    }
+                    if (!valid) code.word[j] = physical;
+                }
+                if (ok) ++valid;
+            }
+            // 0, 1 and 2 compatible words correspond to status -1, 0 and 1.
+            return valid - 1;
+        }
+        return failure; // impossible at a depth-two crossing
+    }
     if (status) return status;
     for (int i : rest) {
         const Symbol x = code.nodes[i];
@@ -383,7 +603,7 @@ static int grid_projected(const Instance& code, const Interpolant& fit,
 
 static int projected(const Instance& code, int t, int* stats, Timings& time, bool fft) {
     const auto& f = code.field;
-    if (!t || t > max_depth) return retry;
+    if (!fft && (!t || t > max_depth)) return retry;
     std::vector<int> anchors, rest;
     int sigma = 0;
     for (int i = 0; i < code.n; ++i) {
@@ -397,6 +617,13 @@ static int projected(const Instance& code, int t, int* stats, Timings& time, boo
     stats[1] = d;
     Interpolant fit(code, anchors);
     if (fft && t == 2 && d) return grid_projected(code, fit, rest, d, stats, time);
+    if (fft && d && t != 2) {
+        AdditiveGrid grid(f);
+        Row initial = fit.evaluate_all(grid);
+        int status = shared_projection(code, fit, rest, grid, initial, d, stats, time);
+        if (status != retry) return status;
+    }
+    if (!t || t > max_depth) return retry;
     if (!d) {
         Row all;
         if (fft) all = fit.evaluate_all(AdditiveGrid(f));
@@ -610,6 +837,7 @@ static int systematic(const Instance& code, int* stats, BinarySolve solver, Timi
                 }
             }
             time.finish(0);
+            if (!stats[5]) stats[2] = used; // final matrix size for a requested control
             rank = direct ? direct->solve(owned.get(), solution.data())
                           : solver(matrix, used, unknown, stride, pivots.data(), solution.data());
             time.finish(1);

@@ -85,3 +85,34 @@ tr.chosen { background: #e9f6e9; color: #14564b; font-weight: 750; }
   .bitgrid { gap: 4px; }
   .result-panel, .findings { grid-template-columns: 1fr; }
 }
+.compare-link { display: inline-block; padding: 12px 18px; color: #e3efd4; font-weight: 600; text-underline-offset: 4px; }
+.timing { border-top: 1px solid var(--line); padding-block: 44px; }
+.timing .eyebrow { color: var(--teal); letter-spacing: .07em; }
+.bench-intro, .interpretation p { color: var(--muted); line-height: 1.6; margin-top: 12px; }
+.bench-intro { max-width: 760px; }
+.study { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; font-size: .92rem; font-weight: 600; }
+.study select { padding: 8px 10px; max-width: 100%; border-radius: 7px; background: white; color: var(--ink); font: inherit; border: 1px solid #b7c7bd; }
+.cases { display: flex; flex-wrap: wrap; gap: 7px; margin: 22px 0 14px; }
+.cases button { color: var(--ink); background: white; border: 1px solid #c4d5cf; padding: 10px 14px; border-radius: 7px; font-size: .9rem; }
+.cases button[aria-pressed=true] { color: white; background: var(--teal); border-color: var(--teal); }
+.measurement { display: grid; grid-template-columns: 1.45fr 1fr; align-items: center; gap: 35px; padding: 27px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.bar-title { display: flex; align-items: baseline; justify-content: space-between; font-size: .94rem; font-variant-numeric: tabular-nums; }
+.rail { height: 14px; background: #f1f2ed; border-radius: 4px; margin: 8px 0 17px; overflow: hidden; }
+.rail div { height: 100%; border-radius: 4px; }
+#grid-bar { background: #15675a; }
+#bin-bar { background: #bb6934; }
+.bar-area small { display: block; font-size: .8rem; color: var(--muted); }
+.interpretation strong { font-size: 1.26rem; font-variant-numeric: tabular-nums; }
+.interpretation p { font-size: .94rem; }
+.details-link { display: inline-block; margin-top: 14px; font-weight: 650; color: var(--teal); font-size: .94rem; text-underline-offset: 3px; }
+@media (max-width: 770px) {
+  .measurement { grid-template-columns: 1fr; gap: 20px; padding: 18px; }
+  .cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cases button { padding: 9px 5px; font-size: .8rem; }
+}
+@media (max-width: 520px) {
+  .compare-link { padding-left: 0; }
+  .nav { min-height: 60px; gap: 7px; flex-wrap: wrap; }
+  .wordmark { font-size: .87rem; gap: 5px; }
+  .mark { width: 24px; height: 24px; }
+}

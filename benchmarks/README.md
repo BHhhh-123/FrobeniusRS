@@ -1,4 +1,8 @@
-# Decoder benchmark
+# Benchmarks
+
+**v0.2.0:** [Depth-two grid transfers vs. optimized M4RI](grid_projection.md) covers the native build, raw data, paired timing, memory measurements and independent checks. Run `python benchmarks/audit_grid.py` from the repository root to recompute all paired figures using the standard library.
+
+## Portable Python decoder (v0.1.0–v0.1.1)
 
 Install the version you want to measure, then run from this directory's parent.
 
@@ -22,7 +26,7 @@ The previous implementation is v0.1.0. These timings measure changes to the
 dense reference solver. The first call on a new field or code can take longer
 because it builds multiplication rows and parity weights.
 
-## Direct binary baseline
+### Direct binary baseline
 
 ```sh
 python benchmarks/decode.py --max-length 128 --samples 5 --compare-binary
@@ -41,10 +45,10 @@ above and are in milliseconds.
 
 | Mask at n = 128 | FrobeniusRS v0.1.1 | Packed GF(2) | FrobeniusRS time / GF(2) time |
 | --- | ---: | ---: | ---: |
-| One erased bit per symbol | 175.350 | 3.292 | 53.26× |
-| Independent per-bit erasures at 16% | 141.230 | 3.347 | 42.20× |
-| First quarter of symbols fully erased | 138.358 | 2.586 | 53.51× |
-| No erasures | 39.863 | 0.157 | 253.74× |
+| One erased bit per symbol | 175.350 | 3.292 | 53.26脳 |
+| Independent per-bit erasures at 16% | 141.230 | 3.347 | 42.20脳 |
+| First quarter of symbols fully erased | 138.358 | 2.586 | 53.51脳 |
+| No erasures | 39.863 | 0.157 | 253.74脳 |
 
 The measured times include per-mask solving and final output. Cold start
 costs, memory, and the fast Popov solver described in the paper are outside

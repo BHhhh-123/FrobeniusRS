@@ -23,6 +23,8 @@ class Completion:
     fallback: bool
     phase_ns: tuple[int, int, int] | None = None
     grid_projection: bool = False
+    aligned_projection: bool = False
+    subspace_projection: bool = False
 
 
 class ProjectedDecoder:
@@ -134,5 +136,5 @@ class ProjectedDecoder:
             tuple(word) if dimension >= 0 else None, dimension if dimension >= 0 else None,
             stats[0] or None, stats[1], stats[2], stats[4], bool(stats[5]),
             tuple(phases) if phases is not None else None,
-            stats[3] == -1,
+            stats[3] in (-1, -2, -3), stats[3] == -2, stats[3] in (-2, -3, -4),
         )

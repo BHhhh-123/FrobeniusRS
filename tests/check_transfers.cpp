@@ -62,7 +62,8 @@ int main() {
                 }
                 for (int z=0;z<b;++z) {
                     const auto& M=matrix[(start ^ (pass*b))+z];
-                    for (int i=b==q ? 3 : 0;i<4;++i) for (int j=0;j<(b==q ? 2 : 3);++j)
+                    const bool affine_only = b==q && system.remaining!=1;
+                    for (int i=affine_only ? 3 : 0;i<4;++i) for (int j=0;j<(affine_only ? 2 : 3);++j)
                         if (out[z*12 + i*3+j] != M[i][j]) return 2;
                     ++points;
                 }

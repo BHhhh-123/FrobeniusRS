@@ -88,7 +88,61 @@ function render() {
   }));
 }
 
+// Each row uses the per-input warm medians from the archived benchmark.
+// Grid ms, M4RI ms, paired median ratio, intact count, binary unknowns, grid wins, pairs.
+const timings = [
+  [36.91, 107.96, 2.92, 0, 8192, 14, 14],
+  [44.70, 52.20, 1.17, 2048, 6144, 7, 7],
+  [43.98, 22.16, 0.50, 4096, 4096, 0, 7],
+  [43.97, 10.95, 0.25, 5472, 2720, 0, 7],
+  [39.23, 126.64, 3.22, 0, 8192, 7, 7],
+  [46.91, 59.07, 1.25, 2048, 6144, 7, 7],
+  [47.11, 24.42, 0.52, 4096, 4096, 0, 7],
+  [38.76, 97.16, 2.51, 1, 8191, 5, 5],
+  [46.17, 105.19, 2.27, 1, 8191, 5, 5],
+  [46.42, 2715.73, 58.28, 1, 8191, 5, 5],
+];
+const starts = [0, 4, 7, timings.length];
+let caseIndex = 0;
+const cases = document.querySelectorAll(".cases button");
+function renderTiming() {
+  const [grid, bin, ratio, intact, variables, wins, total] = timings[caseIndex];
+  const fmt = x => x.toLocaleString("en-US");
+  const study = Number(byId("study").value);
+  const limit = caseIndex === 9 ? 2800 : 130;
+  text("bar-scale", `0–${fmt(limit)} ms · ${localized("shorter is faster", "越短越快")}`);
+  cases.forEach((button, i) => {
+    button.hidden = i < starts[study] || i >= starts[study + 1];
+    button.setAttribute("aria-pressed", String(i === caseIndex));
+  });
+  for (const [id, ms] of [["grid", grid], ["bin", bin]]) {
+    text(id + "-time", ms.toFixed(2) + " ms");
+    byId(id + "-bar").style.width = (100 * ms / limit) + "%";
+  }
+  text("ratio", `M4RI / ${localized("grid", "网格")} · ${ratio.toFixed(2)}×`);
+  const verdict = ratio > 1 ? localized("Grid wins", "网格法胜出") : localized("M4RI wins", "M4RI 胜出");
+  const score = `${ratio > 1 ? wins : total - wins}/${total}`;
+  const notes = [
+    localized("The grid covers 16,384 slots.", "网格始终覆盖 16,384 个位置。"),
+    localized("Exactly 16,384 missing bits in each trial. Each intact symbol is paired with one double loss.", "每组恰好缺失 16,384 位。每增加一个完整符号，就有另一个符号缺两位。"),
+    caseIndex === 7 ? localized("Only node zero is intact. The other symbols each lose a random bit.", "仅位置 0 完整，其余符号各随机缺一位。")
+      : localized("Same data, different order: M4RI needed 106,496 rows in label order and 8,199 after reordering. The large ratio depends on that choice.", "数据相同，顺序不同。M4RI 按原顺序需要 106,496 行，重排后只需 8,199 行。高倍率依赖这一实现细节。")
+  ];
+  text("comparison", localized(
+    `${verdict} ${score} pairs. Median: ${fmt(intact)} intact, ${fmt(variables)} binary unknowns. `,
+    `${verdict} ${score} 组。完整符号和二进制未知位的中位数分别为 ${fmt(intact)} 和 ${fmt(variables)}。`) + notes[study]);
+}
+byId("study").addEventListener("change", () => {
+  caseIndex = starts[Number(byId("study").value)];
+  renderTiming();
+});
+cases.forEach((button, i) => button.addEventListener("click", () => {
+  caseIndex = i;
+  renderTiming();
+}));
+
 function renderLanguage() {
+  renderTiming();
   document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   for (const item of document.querySelectorAll("[data-en]")) item.textContent = item.dataset[language];
   text("language", localized("中文", "EN"));
